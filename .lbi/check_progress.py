@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LBI progress checker — ships with the LBI-HermesClone template.
+"""LBI progress checker — ships with the Learn Hermes by Building template.
 
 Run it any time to see which curriculum phase you are on and what to do next:
 

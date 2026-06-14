@@ -1,9 +1,9 @@
 # Agent Instructions (AGENTS.md)
 
-This document contains critical instructions and context for AI Assistants (like Antigravity) working on the **LBI-HermesClone** repository.
+This document contains critical instructions and context for AI Assistants (like Antigravity) working on the **Learn Hermes by Building** (`learn-hermes-by-building`) repository.
 
 ## Project Goal
-- **Learn By Implementation (LBI):** The developer is building a custom clone of the **Hermes Agent** from scratch to learn its architecture and code patterns.
+- **Learn By Implementation (LBI):** The developer is rebuilding the **Hermes Agent** from scratch to learn its architecture and code patterns.
 - Do not generate or write the entire codebase at once. Guide the developer step-by-step.
 
 ## Session Start Protocol (read this first, every session)

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for **Claude Code** working in the **LBI-HermesClone** repository.
+Guidance for **Claude Code** working in the **Learn Hermes by Building** (`learn-hermes-by-building`) repository.
 
 > **Single source of truth:** the full instructions, constraints, and reference setup live in [AGENTS.md](AGENTS.md). Read it first — this file does not duplicate it, it only highlights the essentials and the analysis-architecture perspective.
 >

@@ -1,7 +1,7 @@
-# LBI-HermesClone (Learn By Implementation: Hermes Agent Clone)
+# Learn Hermes by Building
 
 ## Project Overview
-This project is dedicated to **Learn By Implementation (LBI)**. The core objective is to build a custom clone of the **Hermes Agent** from scratch. By writing the codebase step-by-step and replicating the agent's functionality, the developer aims to deeply understand its architecture, design patterns, and internal workflows.
+**Learn Hermes by Building** is a **Learn By Implementation (LBI)** project: rebuild the **Hermes Agent** from scratch, step by step, to deeply understand its architecture, design patterns, and internal workflows.
 
 > **Disclaimer:** This is an **independent, unofficial learning project** and is **not affiliated with or endorsed by Nous Research**. The code under `references/hermes-agent/` is a third-party snapshot of their Hermes Agent (see [License & Attribution](#license--attribution)).
 

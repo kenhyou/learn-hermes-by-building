@@ -63,7 +63,7 @@ This keeps the required phase count reasonable without changing the final direct
 The learner's code and progress must stay **out of Git**, while the template (docs, references, progress tooling) stays **in Git**. The workspace **mirrors Hermes's own flat root layout** (Hermes has no `src/` wrapper — `run_agent.py`, `agent/`, `tools/`, `gateway/` live at the top level), to satisfy Principle 8.
 
 ```
-LBI-HermesClone/
+learn-hermes-by-building/
 ├── .gitignore                    # Ignores the learner's workspace & progress state
 ├── README.md                     # Repo overview
 ├── AGENTS.md / CLAUDE.md         # Assistant instruction rules
