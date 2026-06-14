@@ -38,7 +38,7 @@ A subsystem belongs in the core pillar set when it meets at least one of these c
 | **C. Context Compression**          | Deterministic pre-pass pruning (JSON-safe); LLM middle-summarization; budget interplay.                                                              | `agent/context_compressor.py`                          | [05](analysis/05-context-compression.md)                                         |
 | **D. Skills & Self-Improvement**    | YAML-frontmatter skills; on-demand surfacing; background self-improvement fork; provenance/guard.                                                    | `tools/skills_tool.py`, `agent/curator.py`             | [07](analysis/07-skill-engine.md)                                                |
 | **E. Stateful Persistence**         | SQLite sessions/messages; WAL + write-jitter concurrency; session lineage; resume.                                                                   | `hermes_state.py`                                      | [02](analysis/02-runtime-and-state.md)                                           |
-| **F. Gateway & Stream Consumer**    | Platform-adapter contract; streaming event protocol (thoughts vs commentary); chunking/delivery.                                                     | `gateway/`                                             | [08](analysis/08-gateway-and-ui.md)                                              |
+| **F. Gateway & Stream Consumer**    | Platform-adapter contract; **connection & auth** (bot token, polling vs webhook, allowlist/DM pairing); streaming event protocol (thoughts vs commentary); chunking/delivery. | `gateway/`                                             | [08](analysis/08-gateway-and-ui.md)                                              |
 | **G. Memory & Identity**            | Three-tier system prompt; global `SOUL.md` identity; `MEMORY.md`/`USER.md`; frozen-snapshot prompt semantics & caching.                              | `agent/system_prompt.py`, `agent/memory_manager.py`    | [06](analysis/06-memory-and-identity.md)                                         |
 | **H. Provider & Model Abstraction** | `(provider, model)` runtime resolution; `api_mode` selection; per-vendor adapters; credential sourcing.                                              | `hermes_cli/runtime_provider.py`, `agent/*_adapter.py` | [04](analysis/04-provider-adapters.md)                                           |
 
@@ -51,8 +51,8 @@ A subsystem belongs in the core pillar set when it meets at least one of these c
 Full Hermes parity remains the long-term north star, but the roadmap should not require every platform, provider, media backend, cron path, MCP path, and batch/eval feature before the learner gets value. The learning target is **core-first parity**: implement the mechanisms that make Hermes work, then expand breadth through optional mini-LBI modules. We tier the work:
 
 - **Core (deep understanding + core functional equivalence)** — Pillars A–H, each implemented well enough to run and understood at the principle level.
-- **Breadth, kept minimal** — implement **one** gateway platform and **two** providers as representative; the rest are configuration, not new concepts.
-- **Optional parity extensions** (after the core, in any order) — MCP server/client, cron scheduling, batch/eval & trajectories, security snapshots/rollback, media (voice/image/video), additional platforms/providers. Each maps to an analysis doc ([09](analysis/09-cron-and-scheduling.md)–[13](analysis/13-batch-and-eval.md)) and can be its own mini-LBI later.
+- **Breadth, kept minimal** — implement **one** gateway platform (**Telegram** recommended — simplest Bot API, long-poll, no public webhook needed) and **two** providers as representative; the rest are configuration, not new concepts.
+- **Optional parity extensions** (after the core, in any order) — MCP server/client, cron scheduling, batch/eval & trajectories, security snapshots/rollback, media (voice/image/video), additional providers, and **additional messengers (Slack, Discord, Matrix, …) — the same `BasePlatformAdapter` contract repeated, not new concepts**. Each maps to an analysis doc ([09](analysis/09-cron-and-scheduling.md)–[13](analysis/13-batch-and-eval.md)) and can be its own mini-LBI later.
 
 This keeps the required phase count reasonable without changing the final direction: a learner can stop after core parity with a working Hermes-like agent, or continue through parity extensions to cover more of the reference surface.
 
@@ -133,7 +133,7 @@ A walking-skeleton order that introduces each pillar only when the slice needs i
 |     7 | Built-in memory (`MEMORY.md`/`USER.md`) + a **second** provider                                 | G, H   | [06](analysis/06-memory-and-identity.md), [04](analysis/04-provider-adapters.md) | Memory snapshot in prompt; switch providers via config                   |
 |     8 | Context compression (prune + summarize)                                                         | C      | [05](analysis/05-context-compression.md)                                         | Long session compresses under a token target and keeps running           |
 |     9 | Skills + background self-improvement (**closed loop**)                                          | D      | [07](analysis/07-skill-engine.md)                                                | Agent creates/uses a skill; forked review runs whitelisted               |
-|    10 | Gateway + streaming consumer (**one** platform)                                                 | F      | [08](analysis/08-gateway-and-ui.md)                                              | A message from one platform drives a streamed reply                      |
+|    10 | Gateway + streaming consumer (**one** platform, e.g. **Telegram**)                               | F      | [08](analysis/08-gateway-and-ui.md)                                              | Connect via bot token (long-poll/webhook); an **allowlisted** user's message drives a streamed reply |
 |   11+ | **Optional modules**: MCP, cron, batch/eval, security/rollback, media, more platforms/providers | —      | [09](analysis/09-cron-and-scheduling.md)–[13](analysis/13-batch-and-eval.md)     | Each as an independent mini-LBI                                          |
 
 > Ordering rationale: the skeleton must be able to _call a model_ (1) and _loop_ (2) before tools (3–4) are worth adding; persistence (5) precedes prompt/memory (6–7) because the prompt is cached **into** the session; compression (8) needs real history to compress; the closed loop (9) needs memory + skills present; the gateway (10) is delivery over an already-working core.
@@ -147,15 +147,58 @@ For every phase, the assistant and learner follow the same micro-cycle, consiste
 1. **Read** the linked `docs/analysis/` doc and the named Hermes reference files.
 2. **Mentor framing**: the assistant states the goal, the Hermes pattern to match, the minimal slice, and where a mock is acceptable.
 3. **Implement**: the learner writes code in `workspace/`, matching Hermes's structure/naming; the assistant gives hints or full code only on request.
-4. **Validate**: run the phase's demo/test in `workspace/tests/`; meet the Definition of Done.
+4. **Validate**: run the phase's demo/test in `workspace/tests/`; meet the Definition of Done (assessed per [§7](#7-evaluation--assessment)).
 5. **Record**: `check_progress.py` marks the phase done.
 6. **Reflect on Hermes**: confirm the learner can now navigate the corresponding Hermes files — every phase ends by making the real codebase a little more familiar (Principle 8).
 
 ---
 
-## 7. Summary of Intent
+## 7. Evaluation & Assessment
+
+When a learner finishes a phase and asks "is this good?", the assistant must evaluate against **fixed sources of truth**, not ad-hoc opinion. A sound evaluation combines three things: an **objective test gate**, a **comparison to the reference**, and a **comprehension check**. The first two judge the code; the third judges the learner.
+
+### A. What the evaluation is grounded in (sources of truth)
+
+1. **The phase's Definition of Done / acceptance criteria** (the roadmap contract) — the primary yardstick for "is this phase complete?".
+2. **The reference Hermes code** (`references/hermes-agent/` at tag `v2026.6.5`) — the gold standard for structure and behavior; the learner's code is compared against the relevant files.
+3. **The matching analysis doc** (`docs/analysis/`) — the distilled principles and invariants for that pillar (the "why"), used to check understanding, not just output.
+4. **The learner's artifacts** — `workspace/` code + `workspace/tests/`, and crucially their **actual runtime behavior** when the test/demo is run.
+
+### B. Rubric (criteria)
+
+| # | Criterion | What the assistant checks |
+|---|-----------|---------------------------|
+| 1 | **Functional correctness** | The vertical slice runs end-to-end; the phase's test/demo actually passes (not trivially). |
+| 2 | **Hermes alignment (Reference-First)** | Module boundaries, naming, and file layout match Hermes's choices; the **key pattern** is reproduced (e.g. import-time self-registration, three-tier prompt, `parent_session_id` lineage) rather than an ad-hoc design. |
+| 3 | **Principle understanding** | The learner can explain *why* it works (the invariant), not just that it does. Assessed via questions, not code alone. |
+| 4 | **Invariants & edge cases** | Hermes-specific concerns (loop guardrails, iteration budget, WAL fallback, surrogate scrubbing, …) are handled — or **knowingly** stubbed/`TODO`-marked for a later phase. |
+| 5 | **No regressions (integration)** | The new slice keeps earlier phases working. |
+| 6 | **Scope discipline** | Only the thin slice was built — no over-engineering, no silent gaps; mocks are clearly marked for replacement in a named later phase. |
+| 7 | **Conventions** | Follows [16-conventions.md](analysis/16-conventions.md) (explicit UTF-8, Windows-safe patterns, import safety, readability). |
+| 8 | **Test quality** | The test meaningfully exercises the capability rather than passing vacuously. |
+
+Weighting shifts by phase: early phases lean on **#1, #6**; later pillars (memory, skills, gateway) lean on **#2, #3, #4**.
+
+### C. How the verdict is delivered
+
+Prefer a three-part report over a bare pass/fail:
+
+1. **DoD verdict** — each acceptance item marked ✅/❌ with evidence (test output, code line).
+2. **Hermes gap notes** — "Hermes does X here, your code does Y → meaning/risk," citing the reference `file:line`.
+3. **Comprehension questions** — 2–3 targeted "why" questions (e.g. *why does the volatile tier come last?*) to confirm the learner — not the mentor — owns the understanding.
+
+### D. Guardrails for fair assessment
+
+- **Equivalence ≠ identical code.** Judge against Hermes's architectural *decisions and behavior*, not byte-for-byte sameness. Reasonable variation is fine if the learner can justify it.
+- **Code cannot prove understanding.** Because the mentor may have supplied hints or full code (Principle 3), the **comprehension questions are mandatory** — without them, evaluation rewards copy-paste.
+- **Anchor on automated tests.** Layer qualitative judgment on top of an objective, runnable test; a phase with no test drifts into subjectivity, so every phase ships a test (Principle 5).
+
+---
+
+## 8. Summary of Intent
 
 - Learn by **building a Hermes-equivalent core**, principle-first, on the pillars in [§2](#2-key-hermes-pillars-to-extract--reimplement).
 - Keep it **achievable** for an intermediate Python/agent developer via vertical slices, mocks, and test-gated completion ([§1](#1-core-principles), [§5](#5-phasing-strategy)).
 - Stay a **reusable, git-clean template** where progress and learner code live outside version control ([§4](#4-directory-layout--git-isolation)).
 - Finish fluent in **Hermes itself** by mirroring its structure and reading its analysis docs at every step ([§6](#6-how-each-phase-should-run-mentor-loop)).
+- Evaluate each phase against **fixed sources of truth** — the DoD, the reference code, and a comprehension check — never ad-hoc opinion ([§7](#7-evaluation--assessment)).
