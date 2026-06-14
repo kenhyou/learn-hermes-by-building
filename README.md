@@ -13,12 +13,18 @@ A copy of the official Hermes Agent repository is cloned locally to serve as the
 ## Getting Started (learners)
 This repo is a reusable **LBI template**: clone it and rebuild Hermes one phase at a time, with an AI assistant as your mentor.
 
-1. Open the repo with your AI coding assistant (Claude Code, etc.) — it reads [AGENTS.md](AGENTS.md) and follows the **Session Start Protocol** automatically.
-2. See where you are and what's next:
+1. Create and activate a Python **virtual environment** at the repo root (required — never use the system Python), then install `pytest`:
+   ```sh
+   python -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
+   pip install pytest
+   ```
+2. Open the repo with your AI coding assistant (Claude Code, etc.) — it reads [AGENTS.md](AGENTS.md) and follows the **Session Start Protocol** automatically.
+3. See where you are and what's next (with the venv active):
    ```sh
    python .lbi/check_progress.py
    ```
-3. Follow the current phase in the curriculum, writing your code in [`workspace/`](workspace/) (git-ignored, so your work never dirties the template).
+4. Follow the current phase in the curriculum, writing your code in [`workspace/`](workspace/) (git-ignored, so your work never dirties the template).
 
 - **Curriculum (what to build, phase by phase):** [docs/LBI_roadmap.md](docs/LBI_roadmap.md)
 - **Principles, mentor loop & evaluation rubric:** [docs/LBI_guidelines.md](docs/LBI_guidelines.md)

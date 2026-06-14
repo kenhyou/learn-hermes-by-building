@@ -11,3 +11,12 @@
 # Learner's live progress state — the checker + template stay tracked
 /.lbi/progress.json
 
+# Python virtual environment (always use a venv; never commit it)
+.venv/
+venv/
+
+# Python build/test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
