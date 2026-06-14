@@ -6,31 +6,32 @@ How Hermes assembles its system prompt, where its "self" (`SOUL.md`) and durable
 
 **Source map**
 - `agent/system_prompt.py` — `build_system_prompt_parts()`, `build_system_prompt()`, `invalidate_system_prompt()`; the three-tier assembly.
-- `agent/prompt_builder.py` — context-file scanning (`_scan_context_content`, `_find_hermes_md`, `_strip_yaml_frontmatter`), guidance string constants, `DEFAULT_AGENT_IDENTITY`.
+- `agent/prompt_builder.py` — context-file scanning (`_scan_context_content`, `_find_hermes_md`, `_strip_yaml_frontmatter`), global `SOUL.md` loading, guidance string constants, `DEFAULT_AGENT_IDENTITY`.
+- `agent/subdirectory_hints.py` — progressive loading of nested `AGENTS.md`, `CLAUDE.md`, and `.cursorrules` hints when tools touch subdirectories.
 - `agent/memory_manager.py` — `MemoryManager`, `sanitize_context()`, `build_memory_context_block()`, `StreamingContextScrubber`.
 - `agent/memory_provider.py`, `plugins/memory/` — `MemoryProvider` interface and external providers (Honcho, Mem0, etc.).
 - `agent/context_engine.py`, `plugins/context_engine/` — pluggable context providers.
 - `run_agent.py` — `load_soul_md`, `build_context_files_prompt`, `build_environment_hints` (resolved lazily via `system_prompt._ra()`).
 
-> Related: [02-runtime-and-state.md](02-runtime-and-state.md) (where the prompt is built/cached per session), [05-context-compression.md](05-context-compression.md) (the only thing that rebuilds the prompt), [07-skill-engine.md](07-skill-engine.md) (skills prompt block).
+> Related: [02-runtime-and-state.md](02-runtime-and-state.md) (where the prompt is built/cached per session), [05-context-compression.md](05-context-compression.md) (the main in-loop prompt rebuild path), [07-skill-engine.md](07-skill-engine.md) (skills prompt block).
 
 ---
 
 ## 1. The three-tier system prompt
 
-The system prompt is **built once per session and reused across every turn** — only context compression triggers a rebuild. This is the central invariant that keeps the upstream prefix cache warm (`agent/system_prompt.py:3-8`). `build_system_prompt_parts()` (`agent/system_prompt.py:61`) returns three ordered parts joined with `\n\n`:
+The system prompt is **built once per session and reused across normal turns** — context compression is the main in-loop path that rebuilds the active prompt, and other changes require explicit invalidation. This is the central invariant that keeps the upstream prefix cache warm (`agent/system_prompt.py:3-8`). `build_system_prompt_parts()` (`agent/system_prompt.py:61`) returns three ordered parts joined with `\n\n`:
 
 | Tier | Contents | Volatility |
 |------|----------|-----------|
 | **stable** | Identity (`SOUL.md` or `DEFAULT_AGENT_IDENTITY`), tool guidance, computer-use guidance, Nous subscription block, tool-use enforcement, per-model operational guidance, skills prompt, environment hints, platform hints | Fixed for the session |
 | **context** | Caller-supplied `system_message` + context files (`AGENTS.md`, `.cursorrules`, …) discovered under `TERMINAL_CWD` | Fixed for the session |
-| **volatile** | Memory snapshot, `USER.md` profile, external-memory-provider block, timestamp / session / model / provider line | Changes per turn but lives **last** so the cached prefix above it stays valid |
+| **volatile** | Memory snapshot, `USER.md` profile, external-memory-provider block, timestamp / session / model / provider line | May change between sessions or explicit prompt rebuilds, but is frozen inside a normal session |
 
-The ordering is deliberate: everything that can change between turns is pushed to the tail so the long stable+context prefix can be cache-hit. The joined string is cached on `agent._cached_system_prompt`; `invalidate_system_prompt()` (`agent/system_prompt.py:366`) is the explicit reset.
+The ordering is deliberate: everything most likely to change is pushed to the tail so the long stable+context prefix can be cache-hit when the prompt is rebuilt. The joined string is cached on `agent._cached_system_prompt`; `invalidate_system_prompt()` (`agent/system_prompt.py:366`) is the explicit reset. This means memory writes made during a turn do **not** automatically alter the active prompt; they become visible in the next session or after an explicit rebuild path such as compression.
 
 ## 2. Identity — `SOUL.md`
 
-`SOUL.md` is the **first thing in the prompt** and the primary identity file. `build_system_prompt_parts` tries `load_soul_md()` and only falls back to the hardcoded `DEFAULT_AGENT_IDENTITY` when no soul is present (`agent/system_prompt.py:87-99`):
+`SOUL.md` is the **first thing in the prompt** and the primary identity file. It is loaded from `HERMES_HOME/SOUL.md`, not from the project working directory (`agent/prompt_builder.py:1369-1383`). `build_system_prompt_parts` tries `load_soul_md()` and only falls back to the hardcoded `DEFAULT_AGENT_IDENTITY` when no soul is present (`agent/system_prompt.py:87-99`):
 
 ```python
 # agent/system_prompt.py:91
@@ -47,20 +48,30 @@ Note the two flags: `load_soul_identity` and `skip_context_files`. Some executio
 
 ## 3. Context files (project instructions)
 
-Hermes auto-discovers project context files under the working directory and folds them into the **context** tier. Recognized names include `.hermes.md`, `AGENTS.md`, `CLAUDE.md`, `SOUL.md`, and `.cursorrules`. Discovery and sanitization live in `agent/prompt_builder.py`:
+Hermes auto-discovers project context files under the working directory and folds one top-level project-context source into the **context** tier. The priority order is first match wins (`agent/prompt_builder.py:1482-1509`):
+1. `.hermes.md` / `HERMES.md` — walks upward from cwd to the git root.
+2. `AGENTS.md` / `agents.md` — cwd only.
+3. `CLAUDE.md` / `claude.md` — cwd only.
+4. `.cursorrules` plus `.cursor/rules/*.mdc` — cwd only.
+
+`SOUL.md` is deliberately separate: it comes from `HERMES_HOME` and is used for identity, not as a project context file (`agent/prompt_builder.py:1491-1517`).
+
+Discovery and sanitization live in `agent/prompt_builder.py`:
 - `_find_hermes_md()` (`agent/prompt_builder.py:80`) walks up from the cwd; `_find_git_root()` bounds the search.
 - `_strip_yaml_frontmatter()` (`agent/prompt_builder.py:101`) removes frontmatter before injection.
 - `_scan_context_content()` (`agent/prompt_builder.py:45`) screens content (injection-aware) before it enters the prompt.
 
 This is gated by `agent.skip_context_files` (`agent/system_prompt.py:290`) so headless modes can opt out.
 
+After the initial prompt build, `agent/subdirectory_hints.py` can progressively load nested `AGENTS.md`, `CLAUDE.md`, and `.cursorrules` files from subdirectories that tools actually touch. Those hints are delivered through tool-result context, not by rebuilding the cached system prompt.
+
 ## 4. Built-in memory — `MEMORY.md` / `USER.md`
 
 The built-in memory provider persists two human-readable files that the agent reads and writes itself:
-- **`MEMORY.md`** — preferences, projects, environment, learned facts; folded into the **volatile** tier as a memory snapshot.
+- **`MEMORY.md`** — preferences, projects, environment, learned facts; folded into the volatile prompt tail as a session-start snapshot.
 - **`USER.md`** — the user profile; "always included when enabled" (`agent/system_prompt.py:308`).
 
-Because these sit in the volatile tail, updating them does not invalidate the cached stable prefix.
+Because these sit in the cached prompt tail, updating them during a turn does not mutate the prompt already sent in this session. The write-back is still durable; the updated content appears in later sessions or after `invalidate_system_prompt()` reloads memory from disk.
 
 ## 5. The pluggable memory layer
 
@@ -94,8 +105,8 @@ Beyond memory, `agent/context_engine.py` + `plugins/context_engine/` provide a s
 
 ## LBI takeaways
 
-1. Build the system prompt **once per session** with a stable→context→volatile ordering; never re-render the prefix mid-session.
-2. Model identity as a file (`SOUL.md`) with a hardcoded fallback.
-3. Keep memory write-back out of the cached prefix (volatile tail).
+1. Build the system prompt **once per session** with a stable→context→volatile ordering; rebuild only through explicit invalidation paths.
+2. Model identity as a global `HERMES_HOME/SOUL.md` file with a hardcoded fallback; keep it separate from project context.
+3. Treat memory as a frozen prompt snapshot during a normal session; write-back is durable but visible later.
 4. Enforce **one external memory provider**; always keep a built-in provider first and isolate provider failures.
 5. Sanitize all provider/context-file content before it reaches the prompt.

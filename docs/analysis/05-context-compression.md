@@ -73,3 +73,11 @@ To prevent subagent delegation or recursive tool calling from looping indefinite
 * **Consume-and-Limit**: At every turn in `conversation_loop.py`, the agent calls `budget.consume()`. If the total turns exceed the maximum limit (default 90 for the main agent, default 50 for subagents), the consumer returns `False`, halting tool execution.
 * **Turn Refunds (`refund()`)**: Certain housekeeping tasks or code executions that act as minor checks rather than distinct turns can request an iteration refund. This prevents administrative tools from consuming the model's action budget.
 * **Budget Grace Call**: When the budget is fully exhausted, the loop does not fail silently. Instead, the agent injects a warning message and grants **one final API call** (`_budget_grace_call`), requesting a text-only summary from the model to explain the current state.
+
+## LBI takeaways
+
+1. Keep context compression as a two-stage pipeline: deterministic pruning first, LLM summarization only when needed.
+2. Preserve head and tail messages verbatim; summarize the middle where long-running context usually accumulates.
+3. Make summaries explicitly background reference, not new active instructions.
+4. Use compression locks and session lineage so compaction is safe under gateway/background concurrency.
+5. Track iteration budget separately from token budget; runaway tool loops and context overflow need different controls.

@@ -29,7 +29,7 @@ sequenceDiagram
     CLI->>Init: init_agent(agent, base_url, model, key, etc.)
     Note over Init: Load env variables via load_hermes_dotenv
     Init->>Init: _install_safe_stdio() [UTF-8 on Windows]
-    Init->>Init: Auto-detect api_mode (anthropic_messages, bedrock_converse, codex_responses, or chat_completions)
+    Init->>Init: Auto-detect api_mode (anthropic_messages, bedrock_converse, codex_responses, codex_app_server, or chat_completions)
     Init->>Model: fetch_model_metadata() [Async background thread for OpenRouter]
     Init->>Init: Set up thread-safe interrupt locks & callback variables
     Init->>Init: Initialize stream scrubbers (StreamingContextScrubber, StreamingThinkScrubber)
@@ -45,7 +45,8 @@ The agent dynamically assigns the `api_mode` based on the provider name and base
 1. **`anthropic_messages`**: Selected if the provider is `anthropic`, the base URL hostname is `api.anthropic.com`, or the endpoint ends with `/anthropic`.
 2. **`bedrock_converse`**: Selected if the provider is `bedrock` or the hostname matches AWS Bedrock runtime endpoints.
 3. **`codex_responses`**: Selected for Codex-style endpoints (like `openai-codex`, `xai`, OpenRouter's GPT-5 models).
-4. **`chat_completions`**: The default fallback for standard OpenAI-compatible endpoints.
+4. **`codex_app_server`**: Selected when the runtime is driven through the Codex app-server transport.
+5. **`chat_completions`**: The default fallback for standard OpenAI-compatible endpoints.
 
 ### C. Stream Scrubbers Setup
 To support clean text streaming to the user while performing background processing, the agent initializes two stateful streaming scrubbers:
@@ -61,12 +62,11 @@ The core execution logic resides in `agent/conversation_loop.py` under the funct
 ```mermaid
 graph TD
     Start([run_conversation Started]) --> CleanSurrogates[Scrub Unicode Surrogates]
-    CleanSurrogates --> PreFlightComp{Context near limit?}
+    CleanSurrogates --> SystemPrompt[Restore / Build System Prompt]
+    SystemPrompt --> PreFlightComp{Context near limit?}
     PreFlightComp -- Yes --> Compress[Context Compression Pass]
-    Compress --> SystemPrompt[Restore / Build System Prompt]
-    PreFlightComp -- No --> SystemPrompt
-    
-    SystemPrompt --> LoopStart{Iteration < max_iterations?}
+    Compress -- invalidates & rebuilds active prompt --> LoopStart{Iteration < max_iterations?}
+    PreFlightComp -- No --> LoopStart
     
     LoopStart -- Yes --> CallLLM[Call LLM Provider]
     CallLLM --> ParseOutput[Parse Text, Reasoning, Tool Calls]
@@ -91,8 +91,9 @@ graph TD
 1. **Input Scrubbing:** Lone Unicode surrogates are stripped to prevent JSON serialization errors in SDKs.
 2. **Preflight Context Compression:** Checks estimated tokens. If they exceed the model's context threshold, the compressor summarizes middle messages to shrink context size.
 3. **System Prompt Caching:**
-   * On first turn, the system prompt is assembled (including `SOUL.md`, `.cursorrules`, platform constraints, etc.) and written to the SQLite DB.
-   * On subsequent turns, the system prompt is loaded verbatim from SQLite. This keeps the prompt static so that Anthropic's prefix cache can hits consistently.
+   * On first turn, the system prompt is assembled (including `SOUL.md`, the selected project-context file such as `.cursorrules`, platform constraints, etc.) and written to the SQLite DB.
+   * On subsequent turns, the system prompt is loaded verbatim from SQLite. This keeps the prompt static so that Anthropic's prefix cache can hit consistently.
+   * Preflight compression runs after this restore path and may return a rotated message history plus an updated active system prompt for the compressed session.
 4. **LLM Inference:** Executes a request to the configured adapter.
 5. **Tool Parsing and Correction:**
    * If a stream cuts off mid-tool call, a retry prompt is injected instructing the model to complete where it left off.
@@ -112,7 +113,7 @@ The state persistence engine is managed by `SessionDB` in `hermes_state.py`. It 
 
 ### A. SQLite Configuration for High Concurrency
 To handle concurrent reads and writes from multiple agent processes, gateways, and background review loops:
-* **Write-Ahead Logging (WAL):** Enabled via `PRAGMA wal_checkpoint(TRUNCATE)` to allow concurrent readers while a write is occurring.
+* **Write-Ahead Logging (WAL):** Enabled via `PRAGMA journal_mode=WAL` to allow concurrent readers while a write is occurring. `PRAGMA wal_checkpoint(TRUNCATE)` is a periodic/best-effort maintenance step that flushes committed WAL frames and shrinks the WAL file.
 * **Immediate Transactions:** Transactions are started with `BEGIN IMMEDIATE` to acquire the WAL write lock immediately.
 * **Random-Jitter Backoff:** If the database is locked, rather than blocking for SQLite's default timeout (up to 30s), the Python code releases the lock, sleeps for a random duration (20ms - 150ms), and retries. This breaks convoys and resolves contention quickly.
 * **Declarative Columns Reconciliation:** Schema column migrations are handled declaratively. On startup, `SessionDB` queries the live schema using `PRAGMA table_info` and automatically runs `ALTER TABLE ADD COLUMN` for any missing fields declared in `SCHEMA_SQL`.
@@ -120,7 +121,7 @@ To handle concurrent reads and writes from multiple agent processes, gateways, a
 ### B. Core Schema Definitions
 
 #### 1. Table: `sessions`
-Stores metadata and aggregated statistics about each user conversation session.
+Stores metadata and aggregated statistics about each user conversation session. The snippet below shows the **key columns (abridged)** from the current tag's DDL, with comments added for readability — Hermes reconciles missing columns at startup via `PRAGMA table_info` + `ALTER TABLE`, so treat the full `SCHEMA_SQL` in `hermes_state.py` as the source of truth.
 ```sql
 CREATE TABLE IF NOT EXISTS sessions (
     id TEXT PRIMARY KEY,
@@ -141,10 +142,20 @@ CREATE TABLE IF NOT EXISTS sessions (
     cache_write_tokens INTEGER DEFAULT 0,
     reasoning_tokens INTEGER DEFAULT 0,
     cwd TEXT,                               -- Restorable current working directory
+    billing_provider TEXT,
+    billing_base_url TEXT,
+    billing_mode TEXT,
     estimated_cost_usd REAL,
     actual_cost_usd REAL,
+    cost_status TEXT,
+    cost_source TEXT,
+    pricing_version TEXT,
     title TEXT,                             -- User-visible title
     api_call_count INTEGER DEFAULT 0,
+    handoff_state TEXT,
+    handoff_platform TEXT,
+    handoff_error TEXT,
+    rewind_count INTEGER NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (parent_session_id) REFERENCES sessions(id)
 );
@@ -166,6 +177,11 @@ CREATE TABLE IF NOT EXISTS messages (
     finish_reason TEXT,
     reasoning TEXT,                         -- Raw reasoning text
     reasoning_content TEXT,
+    reasoning_details TEXT,
+    codex_reasoning_items TEXT,
+    codex_message_items TEXT,
+    platform_message_id TEXT,
+    observed INTEGER DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1       -- 1 = active, 0 = soft-deleted (rewind/undo)
 );
 ```
@@ -185,3 +201,11 @@ CREATE TABLE IF NOT EXISTS compression_locks (
 To support quick keyword search across message histories, Hermes configures virtual tables:
 * **FTS5 Table (`messages_fts`)**: Triggers populate content from `messages` (content, tool name, and arguments) upon insertion.
 * **CJK Trigram Index (`messages_fts_trigram`)**: The default SQLite tokenizer splits non-ASCII characters incorrectly. Hermes creates a trigram FTS table (`tokenize='trigram'`) that indexes CJK (Chinese, Japanese, Korean) characters in overlapping 3-byte sequences, allowing native substring matches for multi-byte scripts.
+
+## LBI takeaways
+
+1. Restore or build the cached system prompt before compression and provider calls; session continuity depends on exact prompt bytes.
+2. Keep `api_mode` as a small explicit transport enum separate from provider/model names.
+3. Use SQLite WAL plus short write timeouts and jittered `BEGIN IMMEDIATE` retries for gateway-style concurrency.
+4. Model compression as session lineage with `parent_session_id`, not as destructive in-place history rewriting.
+5. Keep live schema snippets current or clearly marked abridged; session persistence becomes a cross-surface contract quickly.

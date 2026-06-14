@@ -124,3 +124,11 @@ The controller processes tool results through `after_call` and makes one of thre
 write_file has failed 2 times with identical arguments. 
 This looks like a loop; inspect the error and change strategy instead of retrying it unchanged.]
 ```
+
+## LBI takeaways
+
+1. Keep tool metadata in one registry and make tool modules self-register at import time.
+2. Use AST-gated discovery so helper modules are not imported for side effects.
+3. Decide parallelism before dispatch using tool safety, MCP opt-in, and path-overlap checks.
+4. Snapshot file mutations before execution; rollback should be infrastructure, not a model-managed tool habit.
+5. Add per-turn loop guardrails early so repeated failures produce recovery hints or synthetic blocks instead of runaway calls.

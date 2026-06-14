@@ -94,3 +94,11 @@ The `skill_manage` tool exposes several operations to the agent:
 To prevent the agent from writing dangerous instructions or installing malicious packages via skills:
 * **Skills Guard Scan**: If `skills.guard_agent_created` is enabled in config, any newly created or patched skill is scanned via `skills_guard.scan_skill`.
 * **Verdict Checks**: The scan inspects code scripts or instructions for suspicious patterns. If dangerous items are detected, the creation/edit is blocked, and the scan details are returned as a tool error, prompting the model to adjust its parameters.
+
+## LBI takeaways
+
+1. Treat skills as file-backed procedural memory with a strict `SKILL.md` contract and optional supporting assets.
+2. Surface skill bodies on demand rather than loading every skill into the prompt.
+3. Run background self-improvement in a forked, tool-whitelisted agent so foreground turns stay responsive and safe.
+4. Track skill provenance and pin/archive semantics; agent-created knowledge needs lifecycle management.
+5. Scan agent-created skills before activation because skills become future prompt/tool context.

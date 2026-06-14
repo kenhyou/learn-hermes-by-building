@@ -2,11 +2,12 @@
 
 This document details the architecture, design patterns, and platform adapters of the Hermes Agent Gateway, its streaming consumer architecture, the interactive prompt/TUI shell, and the Agent Client Protocol (ACP) editor integration.
 
-**Scope:** the platform-adapter interface (20+ platforms), the streaming consumer, the interactive/React TUI, ACP, and the single command registry.
+**Scope:** the platform-adapter interface (native and plugin-backed platforms), the streaming consumer, API server, interactive/React TUI, ACP, and the single command registry.
 
 **Source map**
 - `gateway/run.py`, `gateway/session.py`, `gateway/platform_registry.py`, `gateway/delivery.py`, `gateway/stream_dispatch.py` — gateway core & routing.
-- `gateway/platforms/base.py` — `BasePlatformAdapter` ABC; `telegram.py`, `discord.py`, `slack.py`, `matrix.py`, … — concrete adapters.
+- `gateway/platforms/base.py` — `BasePlatformAdapter` ABC; native adapters such as `telegram.py`, `slack.py`, `matrix.py`, `email.py`, `whatsapp.py`, `api_server.py`.
+- `plugins/platforms/discord/` and other bundled platform plugins — plugin-backed adapters loaded through the plugin system.
 - `hermes_cli/commands.py` — `COMMAND_REGISTRY` (single source of truth) + `CommandDef`.
 - `cli.py`, `ui-tui/` (React/Ink), `tui_gateway/`, `acp_adapter/` — interactive surfaces.
 
@@ -18,7 +19,7 @@ This document details the architecture, design patterns, and platform adapters o
 
 ## 1. Unified Platform Adapter Interface (`gateway/platforms/base.py`)
 
-To interact with Slack, Telegram, Matrix, email, webhooks, and custom API clients, Hermes implements a standardized class hierarchy using `BasePlatformAdapter` as an Abstract Base Class (ABC). 
+To interact with Slack, Telegram, Matrix, email, webhooks, plugin-backed platforms, and custom API clients, Hermes implements a standardized class hierarchy using `BasePlatformAdapter` as an Abstract Base Class (ABC).
 
 ```
                           [BasePlatformAdapter (ABC)]
@@ -30,6 +31,8 @@ To interact with Slack, Telegram, Matrix, email, webhooks, and custom API client
   - markdown formatting            - seed-message threads         - session management
   - audio-to-voice conversion      - block-kit layouts            - OpenAI-compatible /v1/chat
 ```
+
+Native adapters live directly under `gateway/platforms/`. Some shipped platforms are bundled plugins instead: Discord is `plugins/platforms/discord/adapter.py`, with `plugin.yaml` metadata and tests under the plugin/platform boundary. In both cases the resulting adapter must satisfy the same gateway contract and register through the platform registry before sessions can route to it.
 
 ### A. Lifecycle & Resource Hooks
 The base adapter provides abstract and concrete methods that manage the lifecycle of connection, transport locks, and messaging operations:
@@ -54,6 +57,8 @@ The `APIServerAdapter` acts as an HTTP server powered by `aiohttp`. It enables l
 * **OpenAI-Compatible Endpoint (`/v1/chat/completions`)**: Emulates standard model chat formats. It translates incoming OpenAI requests into agent execution turns and streams response deltas back in standard `text/event-stream` chunks.
 * **Run Event Broker (`_make_run_event_callback`)**: Subscribes to the internal agent loop and streams real-time telemetry (agent thoughts, active tool calls, approvals, and logs) over WebSockets or SSE streams.
 * **SQLite Session Storage**: Sessions are persisted in a local database where historical runs are loaded, resumed, or forked (`fork_session`) into fresh threads.
+
+The API server is not just an implementation detail of the gateway; it is a first-class entry surface for local dashboards, editor clients, and OpenAI-compatible callers. It still uses the same session/prompt/tool pipeline as messaging platforms.
 
 ### B. Streaming Event Consumer (`gateway/stream_consumer.py`)
 The `GatewayStreamConsumer` intercepts the raw output stream of the LLM/agent and adapts it to the target platform:
@@ -108,3 +113,11 @@ To support editor integrations (such as the Zed editor's agent client protocol),
 * **Usage Telemetry (`_build_usage_update`)**: Computes rough estimates of context-window usage (system prompt, conversation turns, and tool schemas) and updates the editor's native status ring.
 * **Transcript Replaying (`_replay_session_history`)**: When a session is resumed or loaded, the adapter parses database records and replays the user messages, assistant thinking steps, and tool executions. This reconstructs the chat thread view inside the editor.
 * **Command Translation (`_handle_slash_command`)**: Maps slash commands entered in the editor (such as `/reset`, `/compact`, `/steer`, `/model`) into Hermes runtime state changes.
+
+## LBI takeaways
+
+1. Build every platform adapter against one `BasePlatformAdapter` contract, whether the adapter is native or plugin-backed.
+2. Treat the API server as an entry surface, not just gateway plumbing; it should reuse the same session and stream pipeline.
+3. Keep delivery behavior outside the core loop: chunking, edit-in-place, typing indicators, and attachments are platform concerns.
+4. Drive slash-command metadata from one registry so CLI, gateway help, autocomplete, and platform menus cannot drift.
+5. Make transcript replay part of the editor/API design early; resumed sessions depend on persisted reasoning/tool state.
