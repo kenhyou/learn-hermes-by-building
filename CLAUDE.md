@@ -3,6 +3,8 @@
 Guidance for **Claude Code** working in the **LBI-HermesClone** repository.
 
 > **Single source of truth:** the full instructions, constraints, and reference setup live in [AGENTS.md](AGENTS.md). Read it first — this file does not duplicate it, it only highlights the essentials and the analysis-architecture perspective.
+>
+> **This is a learning template.** Every session, follow the **Session Start Protocol** in [AGENTS.md](AGENTS.md): find the learner's current phase with `python .lbi/check_progress.py`, mentor that phase from [`docs/LBI_roadmap.md`](docs/LBI_roadmap.md), and evaluate per [`docs/LBI_guidelines.md`](docs/LBI_guidelines.md) §7. On a fresh clone, start at Phase 0.
 
 ## Essentials (see AGENTS.md for detail)
 

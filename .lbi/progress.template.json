@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "curriculum": "docs/LBI_roadmap.md",
+  "guidelines": "docs/LBI_guidelines.md",
+  "phases": [
+    {"id": "phase-0", "title": "Bootstrap & Harness", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-1", "title": "Single Real LLM Turn Behind a Provider Seam", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-2", "title": "Multi-Turn Loop + History + Iteration Budget", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-3", "title": "Tool Registry + One Tool + Dispatch", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-4", "title": "Parallel Dispatch + Loop Guardrails", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-5", "title": "SQLite Persistence + Resume", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-6", "title": "System Prompt Assembly + Identity + Context Files", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-7", "title": "Built-in Memory + Second Provider", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-8", "title": "Context Compression", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-9", "title": "Skills + Background Self-Improvement (Closed Loop)", "status": "not_started", "test_passed": false, "updated": null},
+    {"id": "phase-10", "title": "Gateway + Streaming + One Messenger (Telegram)", "status": "not_started", "test_passed": false, "updated": null}
+  ]
+}

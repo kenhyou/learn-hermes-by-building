@@ -74,27 +74,28 @@ LBI-HermesClone/
 ├── references/
 │   └── hermes-agent/             # Read-only reference codebase (tag v2026.6.5)
 │
-├── workspace/                    # [GIT-IGNORED] The learner's clone — mirrors Hermes root
-│   ├── run_agent.py              # e.g. AIAgent entry (matches Hermes naming)
-│   ├── agent/                    # conversation_loop.py, context_compressor.py, ...
-│   ├── tools/                    # registry.py, tool_executor.py, ...
-│   ├── gateway/                  # platform adapters, stream consumer
-│   └── tests/                    # per-phase runnable demos / pytest checks
+├── workspace/                    # The learner's clone — mirrors Hermes root
+│   ├── README.md                 # [TRACKED] the only tracked file in workspace/
+│   ├── run_agent.py              # [GIT-IGNORED] AIAgent entry (matches Hermes naming)
+│   ├── agent/                    # [GIT-IGNORED] conversation_loop.py, context_compressor.py, ...
+│   ├── tools/                    # [GIT-IGNORED] registry.py, tool_executor.py, ...
+│   ├── gateway/                  # [GIT-IGNORED] platform adapters, stream consumer
+│   └── tests/                    # [GIT-IGNORED] per-phase acceptance tests (test_phaseN.py)
 │
-└── .lbi/                         # Progress-tracking workspace
-    ├── progress.json             # [GIT-IGNORED] the learner's per-phase status
-    └── check_progress.py         # [TRACKED] validation utility shipped with the template
+└── .lbi/                         # Progress-tracking harness (ships with the template)
+    ├── check_progress.py         # [TRACKED] runs phase tests, shows current phase
+    ├── progress.template.json    # [TRACKED] canonical phase list (all not_started)
+    └── progress.json             # [GIT-IGNORED] the learner's live status (created on first run)
 ```
 
-### `.gitignore` rules to apply
-
-The template currently ignores only machine-local files (`.DS_Store`, `.claude/settings.local.json`). When the roadmap is created, add:
+### `.gitignore` rules (already applied)
 
 ```gitignore
-# Learner's active clone code
-/workspace/
+# Learner's clone code — keep only its guide tracked
+/workspace/*
+!/workspace/README.md
 
-# Learner's progress state (the checker script stays tracked)
+# Learner's live progress state — the checker + template stay tracked
 /.lbi/progress.json
 ```
 

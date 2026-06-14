@@ -4,3 +4,10 @@
 # Claude Code local (machine-specific) settings
 .claude/settings.local.json
 
+# Learner's clone code — the workspace mirrors Hermes; keep only its guide tracked
+/workspace/*
+!/workspace/README.md
+
+# Learner's live progress state — the checker + template stay tracked
+/.lbi/progress.json
+

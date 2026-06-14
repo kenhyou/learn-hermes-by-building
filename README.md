@@ -10,6 +10,20 @@ A copy of the official Hermes Agent repository is cloned locally to serve as the
 - **Target Version:** Hermes Agent `v0.16.0`
 - **Git Tag:** `v2026.6.5` (Checked out at this tag under the reference directory)
 
+## Getting Started (learners)
+This repo is a reusable **LBI template**: clone it and rebuild Hermes one phase at a time, with an AI assistant as your mentor.
+
+1. Open the repo with your AI coding assistant (Claude Code, etc.) — it reads [AGENTS.md](AGENTS.md) and follows the **Session Start Protocol** automatically.
+2. See where you are and what's next:
+   ```sh
+   python .lbi/check_progress.py
+   ```
+3. Follow the current phase in the curriculum, writing your code in [`workspace/`](workspace/) (git-ignored, so your work never dirties the template).
+
+- **Curriculum (what to build, phase by phase):** [docs/LBI_roadmap.md](docs/LBI_roadmap.md)
+- **Principles, mentor loop & evaluation rubric:** [docs/LBI_guidelines.md](docs/LBI_guidelines.md)
+- **Reference subsystem analyses:** [docs/analysis/00-README.md](docs/analysis/00-README.md)
+
 ## Agent Instructions
-Instructions, constraints, and guidelines for AI Assistants (like Antigravity) are documented in [AGENTS.md](file:///Users/ken/Projects/Ken/LBI-HermesClone/AGENTS.md).
+Instructions, constraints, and guidelines for AI Assistants (like Antigravity) are documented in [AGENTS.md](AGENTS.md). Every session begins with the **Session Start Protocol** defined there.
 

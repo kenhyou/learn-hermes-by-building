@@ -28,7 +28,7 @@ Per-phase template: **Goal · Pillar / Study first · Build (thin slice) · Mock
 - Python 3.11–3.13; create a virtualenv.
 - One LLM provider key for the model used from Phase 1 on (an OpenAI-compatible endpoint is simplest). Keep it in `workspace/.env` (git-ignored).
 - A Telegram bot token (from `@BotFather`) is needed only at Phase 10.
-- Scaffolding (`workspace/`, `.lbi/`) and git-ignore are established in **Phase 0**.
+- The progress harness (`.lbi/check_progress.py`, `.lbi/progress.template.json`) and the git-ignore rules **ship with the template**. Your live `.lbi/progress.json` is created from the template on first run and is git-ignored. **Phase 0** scaffolds `workspace/`.
 
 ---
 
@@ -36,7 +36,7 @@ Per-phase template: **Goal · Pillar / Study first · Build (thin slice) · Mock
 
 | Phase | id | Capability (vertical slice) | Pillar | Study first |
 |------:|-----|------------------------------|--------|-------------|
-| 0 | `phase-0` | Bootstrap & harness: scaffold, mock LLM, 1-turn echo, progress tooling | — | [01](analysis/01-system-architecture.md) |
+| 0 | `phase-0` | Bootstrap: scaffold `workspace/`, mock LLM, 1-turn echo, first test | — | [01](analysis/01-system-architecture.md) |
 | 1 | `phase-1` | Single real LLM turn behind a provider seam (one provider) | H | [04](analysis/04-provider-adapters.md) |
 | 2 | `phase-2` | Multi-turn loop + in-memory history + `IterationBudget` | A | [02](analysis/02-runtime-and-state.md), [05](analysis/05-context-compression.md) |
 | 3 | `phase-3` | Tool registry + one tool + dispatch | B | [03](analysis/03-tool-system.md) |
@@ -55,12 +55,12 @@ Per-phase template: **Goal · Pillar / Study first · Build (thin slice) · Mock
 
 - **Goal:** A runnable skeleton: the learner can send one message and get a (mocked) reply, and `check_progress.py` works.
 - **Pillar:** — (foundation) · **Study first:** [01-system-architecture.md](analysis/01-system-architecture.md); `references/hermes-agent/run_agent.py` (the `AIAgent` shell), `references/hermes-agent/hermes_bootstrap.py`.
-- **Build (thin slice):** Create `workspace/` mirroring Hermes's flat root (`run_agent.py`, `agent/`, `tools/`, `gateway/`, `tests/`). A minimal `AIAgent` whose `run(user_message)` returns a reply from a `MockProvider` (canned string). Establish `.lbi/progress.json` + `check_progress.py`, and the `/workspace/` + `/.lbi/progress.json` git-ignore rules (Guidelines §4).
+- **Build (thin slice):** The progress harness already ships with the template (`.lbi/check_progress.py`, `.lbi/progress.template.json`) and the git-ignore rules are set (Guidelines §4) — you do **not** build those. Scaffold `workspace/` mirroring Hermes's flat root (`run_agent.py`, `agent/`, `tools/`, `gateway/`, `tests/`), write a minimal `AIAgent` whose `run(user_message)` returns a reply from a `MockProvider` (canned string), add `test_phase0.py`, and run `python .lbi/check_progress.py`.
 - **Mocks allowed:** `MockProvider` (replaced in **Phase 1**).
 - **Definition of Done:**
   - `python -m workspace.run_agent` (or equivalent) takes a user string and prints the mocked reply.
-  - `check_progress.py` runs and reports `phase-0` status.
-  - `git status` shows **no** `workspace/` or `progress.json` content staged.
+  - `python .lbi/check_progress.py` shows `phase-0` with `test:pass`.
+  - `git status` shows **no** `workspace/` code (only `workspace/README.md`) and no `progress.json` staged.
 - **Acceptance test (`workspace/tests/test_phase0.py`):** calling `AIAgent.run("hello")` returns a non-empty string from `MockProvider`.
 - **Hermes pattern to match:** one `AIAgent` orchestrator shell that all surfaces will later reuse; bootstrap-first import.
 - **Comprehension checkpoint (ask all):**
@@ -256,4 +256,4 @@ For each, define its own Goal / DoD / acceptance test / comprehension questions 
 
 ## Progress tracking
 
-`.lbi/progress.json` holds one record per phase id (`phase-0` … `phase-10`, `phase-opt-*`): `status` (`not_started` | `in_progress` | `done`) and the gating test result/timestamp. `check_progress.py` (shipped, tracked) runs each phase's `workspace/tests/test_phaseN.py` and updates the file. Anyone who clones the repo runs `check_progress.py` to see exactly where they are and what comes next — the same sequence, the same bar, with any mentor LLM.
+`.lbi/check_progress.py` and `.lbi/progress.template.json` ship tracked. On first run the checker creates the git-ignored `.lbi/progress.json` from the template — one record per phase id (`phase-0` … `phase-10`): `status` (`not_started` | `in_progress` | `done`) and `test_passed`. `check_progress.py` runs each phase's `workspace/tests/test_phaseN.py` (objective gate); the mentor sets `status` to `done` via `--mark-done <phase-id>` only after the comprehension check (a passing test is necessary, not sufficient). Anyone who clones the repo runs `python .lbi/check_progress.py` to see exactly where they are and what comes next — the same sequence, the same bar, with any mentor LLM.

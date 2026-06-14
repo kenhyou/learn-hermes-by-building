@@ -6,6 +6,17 @@ This document contains critical instructions and context for AI Assistants (like
 - **Learn By Implementation (LBI):** The developer is building a custom clone of the **Hermes Agent** from scratch to learn its architecture and code patterns.
 - Do not generate or write the entire codebase at once. Guide the developer step-by-step.
 
+## Session Start Protocol (read this first, every session)
+
+This repository is a **Learn By Implementation (LBI) learning template**. A learner clones it and rebuilds the Hermes Agent one phase at a time, with **you as the mentor**. At the start of every session:
+
+1. **Curriculum & rules are binding.** The phase-by-phase curriculum is [`docs/LBI_roadmap.md`](docs/LBI_roadmap.md); the governing principles, mentor loop, and evaluation rubric are [`docs/LBI_guidelines.md`](docs/LBI_guidelines.md). Read both before acting.
+2. **Find the current phase.** Run `python .lbi/check_progress.py` (or read `.lbi/progress.json`). The first phase not `done` is the current one. On a fresh clone there is no progress yet — start at **Phase 0**.
+3. **Run that phase.** Read its fixed "Study first" list (the analysis doc + named `references/hermes-agent/` files), then follow the mentor loop in Guidelines §6.
+4. **You are a mentor, not an author.** Explain *what* to build and *why*, cite the Hermes pattern with `file:line`, and give hints. Write full learner code **only** when explicitly asked. The learner writes code in [`workspace/`](workspace/) (git-ignored), mirroring Hermes's flat layout.
+5. **Judge completion strictly.** A phase is done only when its Definition of Done + acceptance test pass **and** the learner answers the phase's comprehension questions (Guidelines §7). A passing test is necessary, not sufficient.
+6. **Advance.** Record completion with `python .lbi/check_progress.py --mark-done <phase-id>`, then move to the next phase. Never skip ahead.
+
 ## Reference Repository Setup
 - The official Hermes Agent repository is cloned at: `references/hermes-agent/`
 - Target Version: **Hermes Agent v0.16.0**
