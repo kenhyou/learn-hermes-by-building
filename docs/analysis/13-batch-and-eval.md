@@ -30,7 +30,7 @@ python batch_runner.py ... --resume                       # resume an interrupte
 python batch_runner.py ... --distribution=image_gen       # sample a specific toolset mix
 ```
 
-Like every entry point, it imports `hermes_bootstrap` first for Windows UTF-8 stdio, with a graceful fallback when bootstrap isn't yet installed (`batch_runner.py:23-32`; see [14-glossary-and-conventions.md](14-glossary-and-conventions.md)).
+Like every entry point, it imports `hermes_bootstrap` first for Windows UTF-8 stdio, with a graceful fallback when bootstrap isn't yet installed (`batch_runner.py:23-32`; see [16-conventions.md](16-conventions.md)).
 
 ## 2. Toolset distributions
 

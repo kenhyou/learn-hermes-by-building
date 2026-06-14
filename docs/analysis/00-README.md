@@ -22,8 +22,9 @@ For the high-level project blueprint and the phased LBI roadmap, see [`../../ref
 | 11 | [11-media-voice-image-video.md](11-media-voice-image-video.md) | Voice mode, TTS/transcription, and image/video generation provider registries. |
 | 12 | [12-security-and-safety.md](12-security-and-safety.md) | Working-directory snapshots & `/rollback`, path security, threat scanning, and secret redaction. |
 | 13 | [13-batch-and-eval.md](13-batch-and-eval.md) | Multiprocessing trajectory generation, trajectory compression, toolset distributions, and SWE eval. |
-| 14 | [14-glossary-and-conventions.md](14-glossary-and-conventions.md) | Shared vocabulary plus the codebase-wide coding conventions (UTF-8/surrogate safety, Windows, threading). |
+| 14 | [14-glossary.md](14-glossary.md) | Shared vocabulary for every subsystem doc (terminology reference). |
 | 15 | [15-request-lifecycle.md](15-request-lifecycle.md) | End-to-end request lifecycle across entry surfaces, prompt restore, compression, provider calls, tools, persistence, delivery, and background review. |
+| 16 | [16-conventions.md](16-conventions.md) | Codebase-wide coding conventions: linting/typing, dependency policy, Windows-safe patterns, input sanitization. |
 
 ## Dependency map
 

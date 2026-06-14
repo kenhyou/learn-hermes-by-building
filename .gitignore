@@ -4,5 +4,3 @@
 # Claude Code local (machine-specific) settings
 .claude/settings.local.json
 
-# External review notes (kept local, not version-controlled)
-review.md

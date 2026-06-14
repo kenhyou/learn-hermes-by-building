@@ -1,20 +1,14 @@
-# Hermes Agent Analysis: Glossary & Conventions
+# Hermes Agent Analysis: Glossary
 
-A shared vocabulary for the rest of the analysis set, plus the codebase-wide engineering conventions every module obeys. Keep this open while reading the other docs.
+A shared vocabulary for the rest of the analysis set. Keep this open while reading the other docs. Cross-cutting **coding conventions** now live in their own doc — see [16-conventions.md](16-conventions.md).
 
-**Scope:** terminology reference + cross-cutting coding conventions (encoding, Windows, surrogate scrubbing, threading/interrupts).
+**Scope:** terminology reference for the Hermes subsystems documented across `01`–`13`.
 
-**Source map**
-- `hermes_bootstrap.py` — first-import UTF-8 stdio bootstrap.
-- `utils.py` — `atomic_json_write` and shared helpers.
-- `agent/message_sanitization.py`, `agent/think_scrubber.py` — surrogate/encoding scrubbing.
-- `references/analysis_results.md` — original conventions write-up and the LBI phase roadmap (this doc expands its §4).
-
-> Related: every doc links back here for term definitions. Start at [00-README.md](00-README.md).
+> Related: every doc links back here for term definitions. Start at [00-README.md](00-README.md); for engineering conventions see [16-conventions.md](16-conventions.md).
 
 ---
 
-## 1. Glossary
+## Glossary
 
 | Term | Meaning |
 |------|---------|
@@ -39,33 +33,4 @@ A shared vocabulary for the rest of the analysis set, plus the codebase-wide eng
 | **Checkpoint / rollback** | Transparent shadow-git filesystem snapshot before mutations; `/rollback` restores. See [12-security-and-safety.md](12-security-and-safety.md). |
 | **Profile / `HERMES_HOME`** | Profile-aware root (`~/.hermes` or a named profile) isolating config, sessions, skills, logs. |
 | **Auxiliary model** | A lightweight secondary model used for summarization, curation, and background review (`agent/auxiliary_client.py`). |
-
-## 2. Coding conventions (cross-cutting)
-
-These rules hold across the whole codebase; honor them in the LBI clone too.
-
-### I. Safe file operations & encoding
-- **Explicit UTF-8 everywhere.** Ruff rule `PLW1514` requires every file read/write to pass an explicit `encoding=`. Omitting it defaults to the system locale on Windows (e.g. `cp1252`) and corrupts non-ASCII files (`references/analysis_results.md:120`).
-- **Atomic writes.** Use `utils.atomic_json_write` (write-temp-then-rename) for state files so a crash mid-write never leaves a truncated JSON.
-
-### II. Windows compatibility
-- **No POSIX-only process calls.** Never use `os.killpg` or `os.kill(pid, 0)`; use **`psutil`** for cross-platform process trees and termination (`references/analysis_results.md:129`).
-- **Bootstrap first.** `hermes_bootstrap.py` is imported as the **absolute first import** by every entry point to force UTF-8 console modes on Windows; it's a no-op on POSIX. Entry points wrap the import in a `try/except ModuleNotFoundError` for partial-update resilience (see `batch_runner.py:23-32`).
-
-### III. Surrogate character scrubbing
-- Model output and tool results can contain lone UTF-16 surrogates that crash JSON/encoding layers. Hermes scrubs them at boundaries (`agent/message_sanitization.py`, `agent/think_scrubber.py`) before persistence or re-sending.
-
-### IV. Safe threading & interrupt handling
-- Interruptions are thread-safe: thread identifiers (`threading.current_thread().ident`) are mapped to interrupt signals so concurrent subagents in separate threads don't interfere (`references/analysis_results.md:140-141`). This underpins the parallel tool executor and `delegate_task`.
-
-### V. Import safety
-- `tools/registry.py` and `hermes_constants.py` have **no heavy dependencies** so they're import-safe; tool modules depend on the registry, never the reverse, to avoid import cycles. `agent/__init__.py` is kept minimal.
-
----
-
-## LBI takeaways
-
-1. Decide encoding/Windows/threading conventions **up front** — they're invasive to retrofit.
-2. Make a tiny set of modules **import-safe** and route all others through them.
-3. Scrub surrogates and write state atomically at every persistence boundary.
-4. For the full phased build order, follow the **LBI Blueprint** in [`../../references/analysis_results.md`](../../references/analysis_results.md) (Phases 1–8: chat shell → tools → loop → registry → providers → SQLite → compression → skills).
+| **api_mode transports** | See [04-provider-adapters.md](04-provider-adapters.md); each `api_mode` maps to a wire format / adapter family. |

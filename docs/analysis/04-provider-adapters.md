@@ -14,7 +14,7 @@ This document details how the Hermes Agent abstracts different Large Language Mo
 
 **Credential sources** (`agent/credential_sources.py:3-15`): the pool is seeded from many readers — `env:<VAR>` (`os.environ` / `~/.hermes/.env`), `claude_code` (`~/.claude/.credentials.json`), `hermes_pkce` (`~/.hermes/.anthropic_oauth.json`), `device_code` (`auth.json` providers), `qwen-cli` (`~/.qwen/oauth_creds.json`), `gh_cli`, `config:<name>` (custom providers), `model_config` (`model.api_key` when `model.provider == "custom"`), and `manual` (`hermes auth add`). Each source has its own `credential_pool._seed_from_*` reader, and `hermes auth remove <provider> <N>` must keep a removed entry gone.
 
-> Related: [02-runtime-and-state.md](02-runtime-and-state.md) (`api_mode` detection drives adapter choice), [11-media-voice-image-video.md](11-media-voice-image-video.md) (same provider/registry shape for media), [14-glossary-and-conventions.md](14-glossary-and-conventions.md) (`api_mode` definition).
+> Related: [02-runtime-and-state.md](02-runtime-and-state.md) (`api_mode` detection drives adapter choice), [11-media-voice-image-video.md](11-media-voice-image-video.md) (same provider/registry shape for media), [14-glossary.md](14-glossary.md) (`api_mode` definition).
 
 ---
 
