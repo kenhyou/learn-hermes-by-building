@@ -82,6 +82,10 @@ learn-hermes-by-building/
 │   ├── gateway/                  # [GIT-IGNORED] platform adapters, stream consumer
 │   └── tests/                    # [GIT-IGNORED] per-phase acceptance tests (test_phaseN.py)
 │
+├── example-clone/                # [TRACKED] finished sample implementation (Phases 0–10)
+│   └── ...                       # same flat layout as workspace/; self-contained, 34 tests pass
+│                                 #   — a worked reference to compare against, never to copy from
+│
 └── .lbi/                         # Progress-tracking harness (ships with the template)
     ├── check_progress.py         # [TRACKED] runs phase tests, shows current phase
     ├── progress.template.json    # [TRACKED] canonical phase list (all not_started)

@@ -31,6 +31,7 @@ This repo is a reusable **LBI template**: clone it and rebuild Hermes one phase 
 - **Curriculum (what to build, phase by phase):** [docs/LBI_roadmap.md](docs/LBI_roadmap.md)
 - **Principles, mentor loop & evaluation rubric:** [docs/LBI_guidelines.md](docs/LBI_guidelines.md)
 - **Reference subsystem analyses:** [docs/analysis/00-README.md](docs/analysis/00-README.md)
+- **Finished sample implementation (compare against, don't copy):** [`example-clone/`](example-clone/) — the full curriculum (Phases 0–10) completed and **tracked in git** as a worked reference. It is self-contained: `python -m pytest example-clone/tests -q` → 34 passing. Write your own code in `workspace/`; reach for `example-clone/` only to check yourself.
 
 ## Agent Instructions
 Instructions, constraints, and guidelines for AI Assistants (like Antigravity) are documented in [AGENTS.md](AGENTS.md). Every session begins with the **Session Start Protocol** defined there.

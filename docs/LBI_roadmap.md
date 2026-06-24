@@ -35,6 +35,7 @@ Per-phase template: **Goal · Pillar / Study first · Build (thin slice) · Mock
 - One LLM provider key for the model used from Phase 1 on (an OpenAI-compatible endpoint is simplest). Keep it in `workspace/.env` (git-ignored).
 - A Telegram bot token (from `@BotFather`) is needed only at Phase 10.
 - The progress harness (`.lbi/check_progress.py`, `.lbi/progress.template.json`) and the git-ignore rules **ship with the template**. Your live `.lbi/progress.json` is created from the template on first run and is git-ignored. **Phase 0** scaffolds `workspace/`.
+- A **finished sample implementation** of every phase is tracked in [`../example-clone/`](../example-clone/) — a worked reference to compare against if you get stuck. Write your own code in `workspace/` first; the harness runs `workspace/tests/`, not the sample.
 
 ---
 

@@ -13,6 +13,7 @@ Guidance for **Claude Code** working in the **Learn Hermes by Building** (`learn
 - **Reference-First Design:** match the reference version's architecture and coding patterns unless told otherwise.
 - **English for artifacts:** all source code, comments, logs, and markdown docs in **English** (chat replies may be in the user's language).
 - **Analysis docs:** the reference implementation is broken down in [`docs/analysis/`](docs/analysis/) — start at [`docs/analysis/00-README.md`](docs/analysis/00-README.md).
+- **Sample implementation:** a finished clone of all phases (0–10) is tracked at [`example-clone/`](example-clone/). Use it to verify your own guidance; never paste its code to the learner — they write fresh code in `workspace/`.
 
 ## Analysis Architecture & Perspective
 
