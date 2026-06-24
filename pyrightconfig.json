@@ -1,0 +1,7 @@
+{
+  "include": ["workspace"],
+  "exclude": ["**/__pycache__", ".venv", "references"],
+  "typeCheckingMode": "standard",
+  "reportMissingTypeStubs": false,
+  "reportUnusedCallResult": false
+}

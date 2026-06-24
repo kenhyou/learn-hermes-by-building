@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -57,6 +58,9 @@ def save_progress(data: dict) -> None:
 
 def test_file_for(phase_id: str) -> Path:
     # phase-3 -> test_phase3.py ; phase-opt-mcp -> test_phase_opt_mcp.py
+    m = re.fullmatch(r"phase-(\d+)", phase_id)
+    if m:
+        return TESTS_DIR / f"test_phase{m.group(1)}.py"
     stem = phase_id.replace("-", "_")
     return TESTS_DIR / f"test_{stem}.py"
 
